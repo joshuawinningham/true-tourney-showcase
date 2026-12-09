@@ -46,7 +46,7 @@ flowchart LR
     S -- director form --> M
 ```
 
-**Scheduling.** A shell script runs under launchd on a Mac mini at 04:00 (America/Phoenix), with a MacBook Air at 06:15 as fallback and a Railway cron container (Node 22 slim + git) at 17:00 UTC as the last resort. Each runner checks git history for today's "Data refresh" commit and exits if another machine already crawled, so the source sees exactly one crawl per day. A GitHub Actions workflow exists for manual dispatch only, because the source's CDN blocks GitHub-hosted runners.
+**Scheduling.** A shell script runs under launchd on a Mac mini at 04:00 (America/Phoenix), with a MacBook Air at 06:15 as fallback and a Railway cron container (Node 22 slim + git) at 17:00 UTC as the last resort. Each runner checks git history for today's "Data refresh" commit and exits if another machine already crawled, so the source sees exactly one crawl per day. The crawl does not run on GitHub Actions, because the source's CDN blocks GitHub-hosted runners; GitHub Actions is used for the checks in §6 only.
 
 **Deploy.** The pipeline commits and pushes; Vercel's git integration rebuilds the site. A `vercel.json` `ignoreCommand` skips the build when nothing under the site directory changed, so click-log-only commits do not trigger deploys.
 
@@ -139,7 +139,7 @@ Registration, hotel and calendar links go through `/go/*` routes. Each route res
 
 ### Calendar
 
-The `.ics` route generates the file inline; the Google path renders a tiny page that navigates to Google Calendar's template URL. This is the one part of the site with an automated test, run with `node:test`.
+The `.ics` route generates the file inline; the Google path renders a tiny page that navigates to Google Calendar's template URL. The link builders have their own unit tests, run with `node:test`.
 
 ## 6. Deployment and operations
 
@@ -147,7 +147,10 @@ The `.ics` route generates the file inline; the Google path renders a tiny page 
 - **Configuration**: environment variables for the Upstash REST URL and token (or the Vercel marketplace aliases), the Resend API key and optional from-address, source-probe credentials used only by the pipeline, and a fine-grained GitHub token for the Railway runner. Pipeline scripts load a local `.env` with a small hand-rolled parser; there is no dotenv dependency.
 - **Runtime dependencies**: the pipeline depends on cheerio only. The site has no component library and no client-side analytics beyond Vercel Analytics and Speed Insights (cookieless).
 - **Privacy**: the site sets no cookies, has no accounts, and stores only coarse geo on click rows.
-- **Testing and checks**: TypeScript strict mode across both projects, a `node:test` suite for calendar links, and crawl-guard replays against committed snapshots. There is no CI pipeline for lint or build; Vercel's build is the gate.
+- **Testing and checks**: TypeScript strict mode across both projects, a `node:test` suite for calendar links, and crawl-guard replays against committed snapshots.
+- **Browser tests** (added December 2026): 15 Playwright tests, each run in Chromium at desktop and phone size. They open a tournament from a list, check that Register goes through the logged `/go/` redirect and that an unknown event id is a 404, download the calendar file, filter a state page by typing and by chip, follow the sport switch and the header menus, and confirm the main pages fit a phone's width. The tests pick an event from the page they are on, because the data changes every night.
+- **CI** (added December 2026): a GitHub Actions workflow runs on every pull request and on pushes to `main` that touch code or site data. One job type checks both projects and runs the unit tests; a second builds the site and runs the browser tests against that build. It uses no secrets. Vercel still builds and deploys on its own.
+- **Test isolation**: the browser tests only ever run against a local server started with the click buffer and the mail key blanked, so a test click can never land in the real click log. They never follow a link off the site and never submit a form.
 - **Failure modes**: a bad crawl produces no commit; a Redis outage loses that day's click rows but never blocks a redirect; an email outage degrades to a `mailto:` link.
 
 ## 7. Timeline
@@ -160,5 +163,6 @@ The `.ics` route generates the file inline; the Google path renders a tiny page 
 | 2026-09-11 | Source added a nonce requirement; crawler updated same day |
 | 2026-09-22 | Louisiana and Florida launched (all eight states live) |
 | 2026-09-24 | Division-shed guard split into two budgets; longer retry window |
+| 2026-12-09 | GitHub Actions CI on every pull request; Playwright browser tests at desktop and phone size |
 
 About 265 commits in the first six weeks, of which roughly 100 are automated data-refresh and click-log commits.
