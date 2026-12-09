@@ -31,6 +31,7 @@ I designed, built, deployed and operate TrueTourney solo: product scope, the dat
 - **Director submissions and claims** with email notification and receipt, verified manually.
 - **Data quality guards** that refuse to overwrite a good snapshot with an incomplete crawl, and an append-only change history behind every listing.
 - **Search-ready output**: per-page metadata built from the data, JSON-LD, dynamic Open Graph images, sitemap with real `lastmod`, `llms.txt`.
+- **Automated checks on every pull request**: GitHub Actions type checks the pipeline and the site, runs the unit tests, then builds the site and drives it with 15 Playwright browser tests at desktop and phone size.
 
 ## Tech stack
 
@@ -44,6 +45,7 @@ I designed, built, deployed and operate TrueTourney solo: product scope, the dat
 | Geocoding | US Census Geocoder, Nominatim fallback, committed cache |
 | Hosting | Vercel (static build, Analytics, Speed Insights) |
 | Scheduling | launchd on two Macs, Railway cron container as last resort |
+| Testing and CI | Playwright (Chromium, desktop and phone size), Node's built-in test runner, GitHub Actions |
 
 ## Why it's built this way
 
